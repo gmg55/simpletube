@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimpleTube</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#14171a;--muted:#5b6670;--line:#e1e5ea;--accent:#0f9d8a;--chip:#e7f6f3}
+:root[data-theme="dark"]{--bg:#101316;--surface:#181c20;--text:#eceff2;--muted:#9aa5b0;--line:#272d33;--accent:#3cc9b4;--chip:#173733}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:var(--fs,15px)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:18px;letter-spacing:-.02em;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px}
+.logo i{width:26px;height:18px;border-radius:5px;background:var(--accent);position:relative;display:block}
+.logo i:after{content:"";position:absolute;left:10px;top:4px;border:5px solid transparent;border-left:8px solid #fff;border-right:0}
+#sf{flex:1;display:flex;max-width:620px;margin:0 auto}
+#sf input{flex:1;min-width:0;padding:9px 14px;border:1px solid var(--line);border-right:0;border-radius:999px 0 0 999px;background:var(--bg)}
+#sf button{padding:0 18px;border:1px solid var(--line);border-radius:0 999px 999px 0;background:var(--chip);cursor:pointer}
+.icon{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:17px}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:34px;flex-wrap:wrap}
+.bar h2{font-size:16px;margin:0;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--accent);padding:5px 6px 5px 12px;border-radius:999px;font-weight:600}
+.chip button{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;color:inherit}
+.chip.link{border:0;cursor:pointer;padding:6px 14px}
+.grid{display:grid;gap:20px 16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{cursor:pointer;background:none;border:0;padding:0;text-align:left;display:block;width:100%}
+.thumb{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--line);display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.card:hover .t{color:var(--accent)}
+.t{font-weight:600;margin:9px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--muted);font-size:13px}
+.creator{background:none;border:0;padding:0;color:var(--muted);font-size:13px;cursor:pointer;text-align:left}
+.creator:hover{color:var(--accent);text-decoration:underline}
+.more{display:block;margin:26px auto 0;padding:10px 28px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.chhead{display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.chhead img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--line)}
+.chhead h2{margin:0;font-size:20px}
+.back{background:none;border:0;cursor:pointer;color:var(--muted);padding:0 0 12px;font-weight:600}
+.back:hover{color:var(--accent)}
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px}
+.player{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.player iframe{width:100%;height:100%;border:0;display:block}
+.player .blocked{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;padding:20px;text-align:center}
+.player .blocked a{color:#3cc9b4}
+.watch h1{font-size:20px;margin:14px 0 6px;line-height:1.3}
+.desc{margin-top:12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--muted);white-space:pre-wrap;max-height:140px;overflow:auto;font-size:14px}
+.side h3{margin:0 0 12px;font-size:16px}
+.row{display:flex;gap:10px;margin-bottom:12px}
+.row .thumb{width:160px;flex:none;border-radius:10px}
+.row .t{margin-top:0;font-size:14px}
+.note,.empty{padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+.note code{background:var(--bg);padding:1px 5px;border-radius:4px}
+.skel .thumb{animation:p 1.2s infinite alternate}
+@keyframes p{to{opacity:.45}}
+#welcome,#settings{position:fixed;inset:0;z-index:20;background:rgba(10,14,17,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#welcome .box,#settings .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;max-width:520px;width:100%;max-height:100%;overflow:auto}
+#welcome h2,#settings h2{margin:0 0 6px;font-size:22px}
+#welcome p{margin:0 0 14px;color:var(--muted)}
+#welcome ul{margin:0 0 20px;padding-left:20px}
+#welcome li{margin-bottom:9px}
+#accept{width:100%;padding:12px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+:root[data-theme="dark"] #accept{color:#06201c}
+#accept:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+.field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.field label{font-weight:600}
+.field select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);max-width:55%}
+.field input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.btns{display:flex;gap:10px;margin-top:20px}
+.btns button{flex:1;padding:11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
+.btns .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btns .primary{color:#06201c}
+#settings[hidden]{display:none}
+@media(max-width:860px){.watch{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.skel .thumb{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="logo" id="home" aria-label="SimpleTube home"><i></i>SimpleTube</button>
+  <div id="sf" role="search">
+    <input id="q" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off">
+    <button type="button" id="go">Search</button>
+  </div>
+  <button class="icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
+</header>
+<main id="app"></main>
+
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div class="box">
+    <h2 id="wt">Welcome to SimpleTube</h2>
+    <p>Please read these rules before you continue.</p>
+    <ul>
+      <li>Only invite people you personally know and trust. Do not invite strangers.</li>
+      <li>Follow copyright rules. Videos belong to their creators, so do not copy, download or re-share them without permission.</li>
+      <li>Do not misuse this site. No attempts to break it, overload it, scrape it or get around its limits.</li>
+      <li>Be respectful. Do not use this site to harass, mislead or harm others.</li>
+      <li>Videos are provided by YouTube and its creators, and watching them is subject to <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener" style="color:var(--accent)">YouTube’s Terms of Service</a>.</li>
+    </ul>
+    <button id="accept" disabled>Accept and continue (10)</button>
+  </div>
+</div>
+
+<div id="settings" role="dialog" aria-modal="true" aria-labelledby="stt" hidden>
+  <div class="box">
+    <h2 id="stt">Settings</h2>
+    <div id="fields"></div>
+    <p class="meta" id="storeNote"></p>
+    <div class="btns"><button id="resetSettings" type="button">Reset to defaults</button><button id="closeSettings" type="button" class="primary">Done</button></div>
+  </div>
+</div>
+
+<script>
+// ---- Setup: paste your YouTube Data API v3 key between the quotes ----
+const API_KEY = "AIzaSyAep_rwc-klkyYs3WZifhnfJSZbdP_f_l4";
+const REMEMBER_ACCEPTANCE = true;  // false = show the welcome popup on every visit
+const WAIT_SECONDS = 10;
+// -----------------------------------------------------------------------
+
+const API = "https://www.googleapis.com/youtube/v3";
+const AUTO_REGION = (navigator.language || "").match(/-([A-Za-z]{2})$/)?.[1].toUpperCase() || "US";
+const region = () => settings.region === "auto" ? AUTO_REGION : settings.region;
+const CATS = { "20":"Gaming","10":"Music","17":"Sports","24":"Entertainment","23":"Comedy","1":"Film & Animation","27":"Education","28":"Science & Tech","25":"News","26":"How-to & Style","22":"People & Blogs","2":"Autos","15":"Pets & Animals" };
+const app = document.getElementById("app");
+const q = document.getElementById("q");
+const state = { query: "", channel: null, token: null };
+let reqId = 0, cache = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const decode = s => { const t = document.createElement("textarea"); t.innerHTML = s; return t.value; };
+const fmt = n => Intl.NumberFormat("en", { notation:"compact" }).format(n);
+const ago = d => { const s = (Date.now() - new Date(d)) / 1000; for(const [n,v] of [["year",31536000],["month",2592000],["week",604800],["day",86400],["hour",3600],["minute",60]]){ if(s >= v){ const k = Math.floor(s/v); return k + " " + n + (k>1?"s":"") + " ago"; } } return "just now"; };
+
+/* Settings (saved on this device) */
+const DEFAULTS = { theme:"system", category:"20", region:"auto", safe:"moderate", perPage:24, textSize:"15", autoplay:true };
+let settings = { ...DEFAULTS }, canStore = true, feedDirty = false;
+try{
+  const raw = localStorage.getItem("st-settings");
+  if(raw) settings = { ...DEFAULTS, ...JSON.parse(raw) };
+  else { const old = localStorage.getItem("st-theme"); if(old === "dark" || old === "light") settings.theme = old; }
+  localStorage.setItem("st-test", "1"); localStorage.removeItem("st-test");
+}catch(e){ canStore = false; }
+const saveSettings = () => { try{ localStorage.setItem("st-settings", JSON.stringify(settings)); }catch(e){} };
+const root = document.documentElement, mq = matchMedia("(prefers-color-scheme: dark)");
+function applySettings(){
+  root.dataset.theme = settings.theme === "system" ? (mq.matches ? "dark" : "light") : settings.theme;
+  root.style.setProperty("--fs", settings.textSize + "px");
+}
+mq.addEventListener && mq.addEventListener("change", applySettings);
+applySettings();
+
+/* API */
+async function yt(path, params){
+  const url = new URL(API + path);
+  Object.entries({ ...params, key: API_KEY }).forEach(([k,v]) => v != null && v !== "" && url.searchParams.set(k, v));
+  const r = await fetch(url);
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.error?.message || "Request failed");
+  return j;
+}
+const search = o => yt("/search", { part:"snippet", type:"video", maxResults:+settings.perPage, safeSearch:settings.safe, videoEmbeddable:"true", ...o });
+const toVideo = i => { const s = i.snippet, t = s.thumbnails || {}; return { id: i.id.videoId || i.id, title: decode(s.title), channel: decode(s.channelTitle), channelId: s.channelId, thumb: (t.high || t.medium || t.default || {}).url || "", date: s.publishedAt }; };
+
+/* Home feed: most popular videos in the chosen topic, with a search fallback */
+async function popularFeed(){
+  try{
+    return await yt("/videos", { part:"snippet", chart:"mostPopular", videoCategoryId:settings.category, regionCode:region(), maxResults:+settings.perPage, pageToken:state.token });
+  }catch(e){
+    if(/quota|key|referer|forbidden/i.test(e.message)) throw e;
+    return search({ q:CATS[settings.category] || "popular", order:"viewCount", publishedAfter:new Date(Date.now() - 7*864e5).toISOString(), pageToken:state.token });
+  }
+}
+const fetchPage = () => (state.query || state.channel)
+  ? search({ q: state.query, channelId: state.channel?.id, order: state.channel && !state.query ? "date" : "relevance", pageToken: state.token })
+  : popularFeed();
+
+/* Views */
+function skeleton(){ app.innerHTML = `<div class="grid skel">${Array(8).fill('<div><span class="thumb"></span><div class="t">&nbsp;</div></div>').join("")}</div>`; }
+function showError(e){
+  const quota = /quota/i.test(e.message);
+  app.innerHTML = `<div class="empty">${quota ? "The daily search limit has been reached. Try again tomorrow." : "Something went wrong: " + esc(e.message)}</div>`;
+}
+function cards(list){
+  return list.map(v => `
+    <div>
+      <button class="card" data-play="${esc(v.id)}">
+        <span class="thumb"><img loading="lazy" src="${esc(v.thumb)}" alt=""></span>
+        <div class="t">${esc(v.title)}</div>
+      </button>
+      <button class="creator" data-ch="${esc(v.channelId)}" data-name="${esc(v.channel)}">${esc(v.channel)}</button>
+      <div class="meta">${ago(v.date)}</div>
+    </div>`).join("");
+}
+async function home(){
+  if(!API_KEY){ app.innerHTML = `<div class="note"><strong>One step left.</strong> Add a YouTube Data API v3 key to the <code>API_KEY</code> line near the top of the script, then reload.</div>`; return; }
+  const my = ++reqId;
+  skeleton();
+  state.token = null;
+  try{
+    const [data, info] = await Promise.all([
+      fetchPage(),
+      state.channel ? yt("/channels", { part:"snippet,statistics", id: state.channel.id }).catch(() => null) : null
+    ]);
+    if(my !== reqId) return;
+    state.token = data.nextPageToken || null;
+    const list = data.items.map(toVideo);
+    const c = info?.items?.[0];
+    const stats = c ? [c.snippet.customUrl, c.statistics.hiddenSubscriberCount ? "" : fmt(c.statistics.subscriberCount) + " subscribers", fmt(c.statistics.videoCount) + " videos"].filter(Boolean) : [];
+    const head = c ? `<div class="chhead"><img src="${esc((c.snippet.thumbnails.medium || c.snippet.thumbnails.default).url)}" alt="">
+      <div><h2>${esc(decode(c.snippet.title))}</h2><div class="meta">${stats.map(esc).join(" · ")}</div></div></div>` : "";
+    const title = state.channel ? "" : (state.query ? `Results for “${esc(state.query)}”` : "Popular in " + (CATS[settings.category] || "Gaming"));
+    app.innerHTML = `
+      <div class="bar">
+        ${title ? `<h2>${title}</h2>` : ""}
+        ${state.channel ? `<span class="chip">${esc(state.channel.name)}<button data-clear aria-label="Clear creator filter">×</button></span>${state.query ? `<span class="meta">matching “${esc(state.query)}”</span>` : ""}` : ""}
+      </div>
+      ${head}
+      ${list.length ? `<div class="grid" id="grid">${cards(list)}</div>` : `<div class="empty">No videos found. Try different words or clear the creator filter.</div>`}
+      ${state.token ? `<button class="more" data-more>Load more</button>` : ""}`;
+  }catch(e){ if(my === reqId) showError(e); }
+}
+async function loadMore(btn){
+  const my = reqId;
+  btn.disabled = true; btn.textContent = "Loading…";
+  try{
+    const data = await fetchPage();
+    if(my !== reqId) return;
+    state.token = data.nextPageToken || null;
+    document.getElementById("grid").insertAdjacentHTML("beforeend", cards(data.items.map(toVideo)));
+    if(state.token){ btn.disabled = false; btn.textContent = "Load more"; } else btn.remove();
+  }catch(e){ btn.disabled = false; btn.textContent = /quota/i.test(e.message) ? "Search limit reached for today" : "Couldn’t load more. Try again"; }
+}
+async function watch(id){
+  const my = ++reqId;
+  if(!app.querySelector(".watch")) cache = { html: app.innerHTML, token: state.token };
+  scrollTo(0,0);
+  app.innerHTML = `<button class="back" data-back>← Back</button><div class="watch"><div><div class="player" id="player"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${settings.autoplay ? 1 : 0}&rel=0" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video player"></iframe></div><div id="info"></div><div class="meta" style="margin-top:8px">Video not playing? <a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener" style="color:var(--accent)">Open it on YouTube</a>${location.protocol === "file:" ? ". Some browsers block embedded players on local files; see Settings for a fix." : ""}</div></div><aside class="side"><h3>Similar videos</h3><div id="sim" class="skel"><div class="row"><span class="thumb"></span></div></div></aside></div>`;
+  try{
+    const d = await yt("/videos", { part:"snippet,status", id });
+    if(my !== reqId) return;
+    const v = d.items[0]; if(!v) throw new Error("Video not found");
+    const s = v.snippet, title = decode(s.title);
+    if(v.status && v.status.embeddable === false){
+      document.getElementById("player").innerHTML = `<div class="blocked"><div>The creator doesn’t allow this video to play here.</div><a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">Watch on YouTube</a></div>`;
+    }
+    document.getElementById("info").innerHTML = `<h1>${esc(title)}</h1>
+      <div><button class="chip link" data-ch="${esc(s.channelId)}" data-name="${esc(decode(s.channelTitle))}">${esc(decode(s.channelTitle))}</button> <span class="meta">${ago(s.publishedAt)}</span></div>
+      ${s.description ? `<div class="desc">${esc(s.description)}</div>` : ""}`;
+    const keywords = title.replace(/\(.*?\)|\[.*?\]|official|video|\bhd\b|[|#\-–—]/gi, " ").split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
+    const sim = await search({ q: keywords || title, maxResults: 15 });
+    if(my !== reqId) return;
+    const list = sim.items.map(toVideo).filter(x => x.id !== id);
+    const box = document.getElementById("sim");
+    box.className = "";
+    box.innerHTML = list.map(x => `
+      <div class="row">
+        <button class="card" data-play="${esc(x.id)}" style="width:160px;flex:none"><span class="thumb"><img loading="lazy" src="${esc(x.thumb)}" alt=""></span></button>
+        <div><button class="card" data-play="${esc(x.id)}"><div class="t">${esc(x.title)}</div></button>
+        <button class="creator" data-ch="${esc(x.channelId)}" data-name="${esc(x.channel)}">${esc(x.channel)}</button>
+        <div class="meta">${ago(x.date)}</div></div>
+      </div>`).join("") || `<div class="empty">No similar videos found.</div>`;
+  }catch(e){
+    const box = document.getElementById("sim");
+    if(my === reqId && box){ box.className = ""; box.innerHTML = `<div class="empty">${/quota/i.test(e.message) ? "The daily search limit has been reached." : esc(e.message)}</div>`; }
+  }
+}
+
+/* Events */
+function doSearch(){ state.query = q.value.trim(); home(); }
+document.getElementById("go").addEventListener("click", doSearch);
+q.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); doSearch(); } });
+document.getElementById("home").onclick = () => { state.query = ""; state.channel = null; q.value = ""; home(); };
+app.addEventListener("click", e => {
+  const t = e.target;
+  const ch = t.closest("[data-ch]"), play = t.closest("[data-play]");
+  if(ch){ state.channel = { id: ch.dataset.ch, name: ch.dataset.name }; state.query = ""; q.value = ""; scrollTo(0,0); return home(); }
+  if(play) return watch(play.dataset.play);
+  if(t.closest("[data-more]")) return loadMore(t.closest("[data-more]"));
+  if(t.closest("[data-back]")){ ++reqId; if(cache){ app.innerHTML = cache.html; state.token = cache.token; scrollTo(0,0); } else home(); return; }
+  if(t.closest("[data-clear]")){ state.channel = null; state.query = ""; q.value = ""; home(); }
+});
+
+/* Settings menu */
+const FIELDS = [
+  ["theme","Appearance",[["system","Match my device"],["light","Light"],["dark","Dark"]]],
+  ["category","Home feed topic",Object.entries(CATS)],
+  ["region","Home feed country",[["auto","Automatic"],["US","United States"],["GB","United Kingdom"],["CA","Canada"],["AU","Australia"],["IN","India"],["DE","Germany"],["FR","France"],["ES","Spain"],["IT","Italy"],["BR","Brazil"],["MX","Mexico"],["JP","Japan"],["KR","South Korea"]]],
+  ["safe","Safe search (searches)",[["moderate","Moderate"],["strict","Strict"],["none","Off"]]],
+  ["perPage","Videos per page",[[12,"12"],[24,"24"],[36,"36"],[48,"48"]]],
+  ["textSize","Text size",[["13","Small"],["15","Medium"],["17","Large"]]],
+  ["autoplay","Autoplay videos",null]
+];
+const FEED_KEYS = ["category","region","safe","perPage"];
+const modal = document.getElementById("settings");
+function renderFields(){
+  document.getElementById("fields").innerHTML = FIELDS.map(([k,label,opts]) => opts
+    ? `<div class="field"><label for="f-${k}">${label}</label><select id="f-${k}" data-k="${k}">${opts.map(([v,t]) => `<option value="${esc(v)}"${String(settings[k]) === String(v) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`
+    : `<div class="field"><label for="f-${k}">${label}</label><input id="f-${k}" type="checkbox" data-k="${k}"${settings[k] ? " checked" : ""}></div>`).join("");
+  document.getElementById("storeNote").textContent = (canStore ? "Settings are saved on this device." : "This browser blocks saving, so settings reset when you reload.")
+    + " Searches use more of your daily limit than the home feed, so a larger page size means fewer searches."
+    + (location.protocol === "file:" ? " Running from a local file? If videos show an error, open this page through a local web server or host it online." : "");
+}
+document.getElementById("fields").addEventListener("change", e => {
+  const k = e.target.dataset.k; if(!k) return;
+  settings[k] = e.target.type === "checkbox" ? e.target.checked : (k === "perPage" ? +e.target.value : e.target.value);
+  if(FEED_KEYS.includes(k)) feedDirty = true;
+  saveSettings(); applySettings();
+});
+function openSettings(){ renderFields(); modal.hidden = false; document.getElementById("closeSettings").focus(); }
+function closeSettings(){
+  modal.hidden = true;
+  if(feedDirty){ feedDirty = false; cache = null; if(!app.querySelector(".watch") && API_KEY && !document.getElementById("welcome")) home(); }
+}
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+document.getElementById("closeSettings").addEventListener("click", closeSettings);
+document.getElementById("resetSettings").addEventListener("click", () => { settings = { ...DEFAULTS }; feedDirty = true; saveSettings(); applySettings(); renderFields(); });
+modal.addEventListener("click", e => { if(e.target === modal) closeSettings(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !modal.hidden) closeSettings(); });
+
+/* Welcome popup: the site loads only after the rules are accepted */
+(function(){
+  const box = document.getElementById("welcome"), btn = document.getElementById("accept");
+  let ok = false; try{ ok = REMEMBER_ACCEPTANCE && localStorage.getItem("st-accepted") === "1"; }catch(e){}
+  const start = () => { box.remove(); home(); };
+  if(ok) return start();
+  let left = WAIT_SECONDS;
+  btn.focus();
+  const timer = setInterval(() => {
+    left--;
+    if(left > 0){ btn.textContent = `Accept and continue (${left})`; return; }
+    clearInterval(timer);
+    btn.disabled = false;
+    btn.textContent = "Accept and continue";
+    btn.focus();
+  }, 1000);
+  btn.addEventListener("click", () => {
+    if(btn.disabled) return;
+    try{ if(REMEMBER_ACCEPTANCE) localStorage.setItem("st-accepted", "1"); }catch(e){}
+    start();
+  });
+})();
+</script>
+</body>
+</html>
+
