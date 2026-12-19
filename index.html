@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SimpleTube</title>
 <style>
-:root{--bg:#f6f7f9;--surface:#fff;--text:#14171a;--muted:#5b6670;--line:#e1e5ea;--accent:#0f9d8a;--chip:#e7f6f3}
-:root[data-theme="dark"]{--bg:#101316;--surface:#181c20;--text:#eceff2;--muted:#9aa5b0;--line:#272d33;--accent:#3cc9b4;--chip:#173733}
+:root{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--text:#14171a;--muted:#5b6670;--line:#e1e5ea;--accent:#0f9d8a;--chip:#e7f6f3}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101316;--surface:#181c20;--text:#eceff2;--muted:#9aa5b0;--line:#272d33;--accent:#3cc9b4;--chip:#173733}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:var(--fs,15px)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
 .logo{font-weight:700;font-size:18px;letter-spacing:-.02em;background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px}
@@ -58,7 +58,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
 .skel .thumb{animation:p 1.2s infinite alternate}
 @keyframes p{to{opacity:.45}}
 #welcome,#settings{position:fixed;inset:0;z-index:20;background:rgba(10,14,17,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
-#welcome .box,#settings .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;max-width:520px;width:100%;max-height:100%;overflow:auto}
+#welcome .box,#settings .box{color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;max-width:520px;width:100%;max-height:100%;overflow:auto}
 #welcome h2,#settings h2{margin:0 0 6px;font-size:22px}
 #welcome p{margin:0 0 14px;color:var(--muted)}
 #welcome ul{margin:0 0 20px;padding-left:20px}
@@ -68,6 +68,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
 #accept:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
 .field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 .field label{font-weight:600}
+.field select option{background:var(--surface);color:var(--text)}
 .field select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);max-width:55%}
 .field input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 .btns{display:flex;gap:10px;margin-top:20px}
@@ -116,7 +117,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
 
 <script>
 // ---- Setup: paste your YouTube Data API v3 key between the quotes ----
-const API_KEY = "AIzaSyAep_rwc-klkyYs3WZifhnfJSZbdP_f_l4";
+const API_KEY = "";
 const REMEMBER_ACCEPTANCE = true;  // false = show the welcome popup on every visit
 const WAIT_SECONDS = 10;
 // -----------------------------------------------------------------------
@@ -346,4 +347,3 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && !modal.hidd
 </script>
 </body>
 </html>
-
