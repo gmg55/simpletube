@@ -72,6 +72,8 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
 #accept:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
 .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.82);color:#fff;font-size:12px;font-weight:600;padding:1px 6px;border-radius:5px}
 :root[data-theme="matrix"] .dur{color:#00ff41}
+footer{max-width:1280px;margin:0 auto;padding:18px 16px 28px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+footer a{color:var(--accent);font-weight:600}
 .small{padding:6px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer;font-weight:600}
 .small:hover{border-color:var(--accent);color:var(--accent)}
 .field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
@@ -98,6 +100,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
   <button class="icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
 </header>
 <main id="app"></main>
+<footer><div id="projects"></div><div id="usage"></div></footer>
 
 <div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wt">
   <div class="box">
@@ -119,7 +122,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
   <div class="box">
     <h2 id="stt">Settings</h2>
     <div id="fields"></div>
-    <div class="field"><label>Search history</label><button id="clearHist" type="button" class="small">Clear</button></div>
+    <div class="field"><label>Search history and saved results</label><button id="clearHist" type="button" class="small">Clear</button></div>
     <p class="meta" id="storeNote"></p>
     <div class="btns"><button id="resetSettings" type="button">Revert all to defaults</button><button id="closeSettings" type="button" class="primary">Done</button></div>
   </div>
@@ -127,9 +130,10 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
 
 <script>
 // ---- Setup: paste your YouTube Data API v3 key between the quotes ----
-const API_KEY = "AIzaSyAep_rwc-klkyYs3WZifhnfJSZbdP_f_l4";
+const API_KEY = "";
 const REMEMBER_ACCEPTANCE = true;  // false = show the welcome popup on every visit
 const WAIT_SECONDS = 15;
+const WEBNES_URL = "";            // paste your webNES link here (https://...)
 // -----------------------------------------------------------------------
 
 const API = "https://www.googleapis.com/youtube/v3";
@@ -165,14 +169,62 @@ mq.addEventListener && mq.addEventListener("change", applySettings);
 applySettings();
 
 /* API */
+/* Saved results: kept for an hour (also across reloads) so repeat views don't use up searches */
 const memo = new Map();
+const TTL = 3600000, CACHE_KEY = "st-cache", MAX_SAVED = 30, DAILY_SEARCHES = 100;
+let saved = {};
+try{ saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {}; }catch(e){ saved = {}; }
+Object.keys(saved).forEach(k => { if(!saved[k] || Date.now() - saved[k].t > TTL) delete saved[k]; });
+const oldestFirst = () => Object.keys(saved).sort((a, b) => saved[a].t - saved[b].t);
+function persistCache(){
+  if(!settings.history) return;
+  const keys = oldestFirst();
+  while(keys.length > MAX_SAVED) delete saved[keys.shift()];
+  for(let i = 0; i < 4; i++){
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(saved)); return; }
+    catch(e){ oldestFirst().slice(0, Math.ceil(Object.keys(saved).length / 2) + 1).forEach(k => delete saved[k]); }
+  }
+}
+function clearSavedResults(){ memo.clear(); saved = {}; try{ localStorage.removeItem(CACHE_KEY); }catch(e){} }
+
+/* Daily search counter (this device only; YouTube doesn't reveal the real remaining amount) */
+const pacificDate = d => new Intl.DateTimeFormat("en-CA", { timeZone:"America/Los_Angeles" }).format(d || new Date());
+function resetTime(){
+  const today = pacificDate();
+  const base = Math.floor(Date.now() / 300000) * 300000;
+  for(let m = 5; m <= 26 * 60; m += 5){
+    const t = new Date(base + m * 60000);
+    if(pacificDate(t) !== today) return t.toLocaleTimeString([], { hour:"numeric", minute:"2-digit" });
+  }
+  return "midnight Pacific Time";
+}
+let usageMem = null;
+function getUsage(){
+  if(!usageMem){ try{ usageMem = JSON.parse(localStorage.getItem("st-usage") || "null"); }catch(e){} }
+  if(!usageMem || usageMem.d !== pacificDate()) usageMem = { d: pacificDate(), n: 0, hit: false };
+  return usageMem;
+}
+function bumpUsage(fn){ const u = getUsage(); fn(u); try{ localStorage.setItem("st-usage", JSON.stringify(u)); }catch(e){} renderFooter(); }
+function renderFooter(){
+  const box = document.getElementById("usage"); if(!box) return;
+  const u = getUsage(), left = Math.max(0, DAILY_SEARCHES - u.n);
+  box.textContent = u.hit ? `Daily search limit reached. Searching resumes around ${resetTime()}.` : `Up to ${left} of ${DAILY_SEARCHES} daily searches left`;
+  box.title = u.hit ? "" : `This device has made ${u.n} search${u.n === 1 ? "" : "es"} today. The limit is shared by everyone using the site, and YouTube doesn’t tell the site the exact number left, so fewer may remain.`;
+}
+(function(){
+  const el = document.getElementById("projects"), ok = /^https?:\/\//i.test(WEBNES_URL);
+  el.innerHTML = `More projects: ` + (ok ? `<a href="${esc(WEBNES_URL)}" target="_blank" rel="noopener noreferrer">webNES</a> · an online NES emulator` : `webNES · an online NES emulator (link coming soon)`);
+  renderFooter();
+})();
+
 const isDaily = e => /^(quotaExceeded|dailyLimitExceeded)$/i.test(e.reason || "");
 const isRate = e => /ratelimit/i.test(e.reason || "");
 async function yt(path, params, tries = 0){
+  const ck = path + "?" + JSON.stringify(params);
+  const hit = memo.get(ck) || (settings.history ? saved[ck] : null);
+  if(hit && Date.now() - hit.t < TTL) return hit.d;
   const url = new URL(API + path);
   Object.entries({ ...params, key: API_KEY }).forEach(([k,v]) => v != null && v !== "" && url.searchParams.set(k, v));
-  const k = url.toString(), hit = memo.get(k);
-  if(hit && Date.now() - hit.t < 600000) return hit.d;
   let r, j;
   try{ r = await fetch(url); j = await r.json().catch(() => ({})); }
   catch(e){ const err = new Error("Couldn’t reach YouTube. Check your connection."); err.reason = "network"; throw err; }
@@ -180,9 +232,13 @@ async function yt(path, params, tries = 0){
     const reason = j.error?.errors?.[0]?.reason || "";
     if(/ratelimit/i.test(reason) && tries < 2){ await new Promise(res => setTimeout(res, 1200 * (tries + 1))); return yt(path, params, tries + 1); }
     const err = new Error(j.error?.message || "Request failed");
-    err.reason = reason; throw err;
+    err.reason = reason;
+    if(isDaily(err)) bumpUsage(u => { u.hit = true; });
+    throw err;
   }
-  memo.set(k, { t: Date.now(), d: j });
+  const entry = { t: Date.now(), d: j };
+  memo.set(ck, entry); saved[ck] = entry; persistCache();
+  if(path === "/search") bumpUsage(u => { u.n++; u.hit = false; });
   return j;
 }
 const search = o => yt("/search", { part:"snippet", type:"video", maxResults:+settings.perPage, safeSearch:"strict", videoEmbeddable:"true", ...o });
@@ -249,7 +305,7 @@ const recentBox = document.getElementById("recent");
 const saveRecent = () => { try{ localStorage.setItem("st-recent", JSON.stringify(recent)); }catch(e){} };
 function renderRecent(){ recentBox.innerHTML = recent.map(t => `<option value="${esc(t)}">`).join(""); }
 function addRecent(t){ if(!settings.history) return; recent = [t, ...recent.filter(x => String(x).toLowerCase() !== t.toLowerCase())].slice(0, 8); saveRecent(); renderRecent(); }
-function clearHistory(){ recent = []; saveRecent(); renderRecent(); }
+function clearHistory(){ recent = []; saveRecent(); renderRecent(); clearSavedResults(); }
 renderRecent();
 
 /* Links and history */
