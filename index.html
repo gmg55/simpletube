@@ -130,10 +130,11 @@ footer a{color:var(--accent);font-weight:600}
 
 <script>
 // ---- Setup: paste your YouTube Data API v3 key between the quotes ----
-const API_KEY = "AIzaSyAep_rwc-klkyYs3WZifhnfJSZbdP_f_l4";
+const API_KEY = "";
 const REMEMBER_ACCEPTANCE = true;  // false = show the welcome popup on every visit
 const WAIT_SECONDS = 15;
-const WEBNES_URL = "";            // paste your webNES link here (https://...)
+const WEBNES_URL = "https://gmg55.github.io/webNES/";
+const WEBSNES_URL = "https://gmg55.github.io/webSNES/";
 // -----------------------------------------------------------------------
 
 const API = "https://www.googleapis.com/youtube/v3";
@@ -212,8 +213,11 @@ function renderFooter(){
   box.title = u.hit ? "" : `This device has made ${u.n} search${u.n === 1 ? "" : "es"} today. The limit is shared by everyone using the site, and YouTube doesn’t tell the site the exact number left, so fewer may remain.`;
 }
 (function(){
-  const el = document.getElementById("projects"), ok = /^https?:\/\//i.test(WEBNES_URL);
-  el.innerHTML = `More projects: ` + (ok ? `<a href="${esc(WEBNES_URL)}" target="_blank" rel="noopener noreferrer">webNES</a> · an online NES emulator` : `webNES · an online NES emulator (link coming soon)`);
+  const el = document.getElementById("projects");
+  const items = [["webNES", "an online NES emulator", WEBNES_URL], ["webSNES", "an online SNES emulator", WEBSNES_URL]];
+  el.innerHTML = "More projects: " + items.map(([n, d, u]) => /^https?:\/\//i.test(u)
+    ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}</a> · ${d}`
+    : `${n} · ${d} (link coming soon)`).join(" &nbsp;|&nbsp; ");
   renderFooter();
 })();
 
